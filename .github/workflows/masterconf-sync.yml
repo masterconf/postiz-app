@@ -59,13 +59,13 @@ jobs:
           echo "$VERSION" > masterconf/UPSTREAM_VERSION
           git commit -am "chore(upstream): postiz $VERSION"
           git push origin "sync/$VERSION"
-          body="Merges Postiz $VERSION (https://github.com/gitroomhq/postiz-app/releases/tag/$VERSION) into masterconf."
-          if [ -n "$conflict" ]; then
-            body="$body
-
-**Conflicts**: the merge stopped on conflicts, committed with their markers. Resolve them (keep the MASTERCONF changes, see masterconf/README.md) before merging."
-          fi
-          body="$body
-
-Before deploying: re-apply platform_ops marketing/postiz-patches on $VERSION, then set the new image tag in compose.marketing.yml."
-          gh pr create --base masterconf --head "sync/$VERSION" --title "chore(upstream): postiz $VERSION" --body "$body"
+          {
+            echo "Merges Postiz $VERSION (https://github.com/gitroomhq/postiz-app/releases/tag/$VERSION) into masterconf."
+            echo
+            if [ -n "$conflict" ]; then
+              echo "**Conflicts**: the merge stopped on conflicts, committed with their markers. Resolve them (keep the MASTERCONF changes, see masterconf/README.md) before merging."
+              echo
+            fi
+            echo "Before deploying: re-apply platform_ops marketing/postiz-patches on $VERSION, then set the new image tag in compose.marketing.yml."
+          } > /tmp/body.md
+          gh pr create --base masterconf --head "sync/$VERSION" --title "chore(upstream): postiz $VERSION" --body-file /tmp/body.md
