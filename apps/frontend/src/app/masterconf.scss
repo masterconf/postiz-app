@@ -1,0 +1,93 @@
+// MASTERCONF — the My MasterConf look (« Lumière ») laid over Postiz's own tokens (colors.scss).
+// Kept in one file, imported last by global.scss, so that an upstream update of colors.scss merges
+// without conflict: the doubled :root out-ranks colors.scss's `:root .light` / `:root .dark`.
+// Source of the values: masterconf/my_masterconf src/styles/tokens.css (block « The Lumière look »).
+
+:root:root {
+  .light {
+    --new-back-drop: #17171f;
+    --new-settings: #f2f2f7;
+    --new-sep: #c9cad6;
+    --new-border: #e8e8ef;
+    --new-bgColor: #f6f6f9;
+    --new-bgColorInner: #ffffff;
+    --new-bgLineColor: #e8e8ef;
+    --new-textItemFocused: #5b21b6;
+    --new-textItemBlur: #595a6a;
+    --new-boxFocused: #f1eafd;
+    --new-textColor: 23 23 31;
+    --new-blockSeparator: #e8e8ef;
+    --new-btn-simple: #f2f2f7;
+    --new-btn-text: #17171f;
+    --new-btn-primary: #6d28d9;
+    --new-ai-btn: #5b21b6;
+    --new-box-hover: #f2f2f7;
+    --new-table-border: #e8e8ef;
+    --new-table-header: #f6f6f9;
+    --new-table-text: #595a6a;
+    --new-table-text-focused: #6d28d9;
+    --new-big-strips: #f6f6f9;
+    --new-col-color: #f2f2f7;
+    --popup-color: rgba(23, 23, 31, 0.45);
+    --menu-shadow: 0 2px 6px rgba(23, 23, 31, 0.06), 0 18px 44px rgba(23, 23, 31, 0.14);
+
+    --color-primary: #f6f6f9;
+    --color-text: #17171f;
+    --color-forth: #6d28d9;
+    --color-seventh: #6d28d9;
+    --color-input-text: #595a6a;
+    --color-table-border: #e8e8ef;
+    --color-custom4: #7c3aed;
+    --color-custom7: #6d28d9;
+    --color-custom30: #5b21b6;
+  }
+
+  .dark {
+    --new-back-drop: #000;
+    --new-settings: #1e1e29;
+    --new-border: #2a2a38;
+    --new-bgColor: #0c0c12;
+    --new-bgColorInner: #16161f;
+    --new-sep: #3a3a4c;
+    --new-bgLineColor: #2a2a38;
+    --new-textItemFocused: #16161f;
+    --new-textItemBlur: #b0b1c3;
+    --new-textColor: 243 243 248;
+    --new-blockSeparator: #2a2a38;
+    --new-btn-simple: #1e1e29;
+    --new-btn-text: #f3f3f8;
+    --new-btn-primary: #7c3aed;
+    --new-ai-btn: #7c3aed;
+    --new-box-hover: #1e1e29;
+    --new-table-border: #2a2a38;
+    --new-table-header: #1e1e29;
+    --new-table-text: #b0b1c3;
+    --new-table-text-focused: #a78bfa;
+    --new-small-strips: #16161f;
+    --new-big-strips: #12121a;
+    --new-col-color: #2a2a38;
+
+    --color-primary: #0c0c12;
+    --color-forth: #7c3aed;
+    --color-seventh: #7c3aed;
+    --color-custom4: #a78bfa;
+    --color-custom7: #7c3aed;
+    --color-custom30: #6d28d9;
+  }
+}
+
+// Lumière shapes: the app's two panels (menu, page) are white cards lifted by a soft shadow, with the
+// MasterConf radius, and the primary action is a pill.
+.light .bg-newBgColorInner.rounded-\[12px\],
+.light .bg-newBgLineColor.rounded-\[12px\] {
+  box-shadow: 0 1px 2px rgba(23, 23, 31, 0.05), 0 10px 28px rgba(23, 23, 31, 0.06);
+}
+body .rounded-\[12px\].bg-newBgColorInner,
+body .rounded-\[12px\].bg-newBgLineColor {
+  border-radius: 22px;
+}
+body button.bg-btnPrimary,
+body a.bg-btnPrimary {
+  border-radius: 999px;
+  font-weight: 700;
+}

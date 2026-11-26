@@ -1,5 +1,6 @@
 @use './colors.scss';
 @use './polonto.css';
+@use './masterconf.scss'; // MASTERCONF: the My MasterConf look, over colors.scss
 @use '@uppy/core/dist/style.css' as uppyCore;
 @use '@uppy/dashboard/dist/style.css' as uppyDashboard;
 
