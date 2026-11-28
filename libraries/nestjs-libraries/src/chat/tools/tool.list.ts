@@ -20,6 +20,7 @@ import { PostSettingsTool } from '@gitroom/nestjs-libraries/chat/tools/post.sett
 import { DeletePostTool } from '@gitroom/nestjs-libraries/chat/tools/delete.post.tool';
 import { UploadWidgetTool } from '@gitroom/nestjs-libraries/chat/tools/upload.widget.tool';
 import { UploadWidgetTicketTool } from '@gitroom/nestjs-libraries/chat/tools/upload.widget.ticket.tool';
+import { SearchFreeImagesTool } from '@gitroom/nestjs-libraries/chat/tools/search.free.images.tool'; // MASTERCONF
 import { UploadWidgetStatusTool } from '@gitroom/nestjs-libraries/chat/tools/upload.widget.status.tool';
 
 export const toolList = [
@@ -40,6 +41,7 @@ export const toolList = [
   ClippingStatusTool,
   ClippingWidgetTicketTool,
   GenerateImageTool,
+  SearchFreeImagesTool, // MASTERCONF
   UploadFromUrlTool,
   MediaListTool,
   MediaStatusTool,
