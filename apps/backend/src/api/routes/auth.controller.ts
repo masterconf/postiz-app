@@ -246,6 +246,17 @@ export class AuthController {
       expires: new Date(Date.now() + 1000 * 60 * 10),
     });
 
+    // MASTERCONF: ?redirect=1 (the gateway's automatic sign-in, marketing-sign-in-route) answers with a 302 to
+    // Keycloak instead of the link as text, so a visitor lands on Keycloak without clicking.
+    if (provider === 'GENERIC' && query?.redirect === '1') {
+      const { redirect, ...rest } = query;
+      const link = await this._authService.oauthLink(provider, {
+        ...rest,
+        state,
+      });
+      return response.redirect(302, link);
+    }
+
     return this._authService.oauthLink(provider, { ...query, state });
   }
 

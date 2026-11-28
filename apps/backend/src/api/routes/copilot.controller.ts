@@ -14,7 +14,8 @@ import {
   copilotRuntimeNodeHttpEndpoint,
 } from '@copilotkit/runtime';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
-import { Organization } from '@prisma/client';
+import { Organization, User } from '@prisma/client';
+import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request'; // MASTERCONF
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { MastraAgent } from '@ag-ui/mastra';
 import { MastraService } from '@gitroom/nestjs-libraries/chat/mastra.service';
@@ -72,7 +73,8 @@ export class CopilotController {
   async agent(
     @Req() req: Request,
     @Res() res: Response,
-    @GetOrgFromRequest() organization: Organization
+    @GetOrgFromRequest() organization: Organization,
+    @GetUserFromRequest() user: User // MASTERCONF
   ) {
     if (
       process.env.OPENAI_API_KEY === undefined ||
@@ -90,6 +92,10 @@ export class CopilotController {
 
     requestContext.set('organization', JSON.stringify(organization));
     requestContext.set('ui', 'true');
+    // MASTERCONF: the MasterConf session of a MasterConf sign-in (the Keycloak subject), for the agent's MasterConf tools.
+    if (user?.providerName === 'GENERIC' && user.providerId) {
+      requestContext.set('masterconfSubject' as any, user.providerId);
+    }
 
     const agents = MastraAgent.getLocalAgents({
       resourceId: organization.id,

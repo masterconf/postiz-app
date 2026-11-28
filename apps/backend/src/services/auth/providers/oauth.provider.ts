@@ -2,6 +2,7 @@ import {
   AuthProvider,
   AuthProviderAbstract,
 } from '@gitroom/backend/services/auth/providers.interface';
+import { saveMasterconfSession } from '@gitroom/nestjs-libraries/chat/masterconf.mcp'; // MASTERCONF
 
 @AuthProvider({ provider: 'GENERIC' })
 export class OauthProvider extends AuthProviderAbstract {
@@ -40,7 +41,9 @@ export class OauthProvider extends AuthProviderAbstract {
     const { authUrl, clientId, frontendUrl } = this.getConfig();
     const params = new URLSearchParams({
       client_id: clientId,
-      scope: 'openid profile email',
+      // MASTERCONF: POSTIZ_OAUTH_SCOPE (compose.marketing.yml) adds offline_access and the MasterConf MCP read scopes,
+      // so the agent can read the user's organization through the MCP server (chat/masterconf.mcp.ts).
+      scope: process.env.POSTIZ_OAUTH_SCOPE || 'openid profile email',
       response_type: 'code',
       state: query?.state || 'login',
       redirect_uri: `${frontendUrl}/settings`,
@@ -71,11 +74,15 @@ export class OauthProvider extends AuthProviderAbstract {
       throw new Error(`Token request failed: ${error}`);
     }
 
-    const { access_token } = await response.json();
+    const { access_token, refresh_token, expires_in } = await response.json();
+    // MASTERCONF: keep the MasterConf session for the agent's MasterConf tools (never throws).
+    await saveMasterconfSession(access_token, refresh_token, expires_in);
     return access_token;
   }
 
-  async getUser(access_token: string): Promise<{ email: string; id: string }> {
+  async getUser(
+    access_token: string
+  ): Promise<{ email: string; id: string; company?: string }> {
     const { userInfoUrl } = this.getConfig();
     const response = await fetch(`${userInfoUrl}`, {
       headers: {
@@ -89,7 +96,12 @@ export class OauthProvider extends AuthProviderAbstract {
       throw new Error(`User info request failed: ${error}`);
     }
 
-    const { email, sub: id } = await response.json();
-    return { email, id };
+    // MASTERCONF: the company of a new account is the user's MasterConf organization (Keycloak claims), never typed.
+    const { email, sub: id, organization_name, organization_ref } =
+      await response.json();
+    const company = [organization_name, organization_ref]
+      .map((value) => (typeof value === 'string' ? value.trim() : ''))
+      .find((value) => value.length > 0);
+    return { email, id, company };
   }
 }
