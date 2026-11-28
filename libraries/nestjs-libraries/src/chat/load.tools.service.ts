@@ -8,6 +8,7 @@ import { ModuleRef } from '@nestjs/core';
 import { toolList } from '@gitroom/nestjs-libraries/chat/tools/tool.list';
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
 import dayjs from 'dayjs';
+import { masterconfMcpTools } from '@gitroom/nestjs-libraries/chat/masterconf.mcp'; // MASTERCONF
 
 export const AgentState = object({
   proverbs: array(string()).default([]),
@@ -82,6 +83,10 @@ export class LoadToolsService {
         - List integrations (channels)
         - Give the user a link to connect a new channel (integrationConnectTool)
         - List groups (customers) and filter the channels by a group
+        - Find openly licensed pictures for a post (searchFreeImagesTool), then attach one with uploadFromUrlTool and credit its author in the post
+        - Read the user's MasterConf organization (events, sessions, speakers, registrations, calls for papers) with the masterconf_* tools, when they are available
+
+      - When the user asks for a post about one of their events (MasterConf), first read the event with the masterconf_* tools and build the post from its real details (title, dates, venue, programme, link); never invent them. If no masterconf_* tool is available, say the MasterConf connection is not active and ask the user to sign in to Postiz again.
 
       - We schedule posts to different integration like facebook, instagram, etc. but to the user we don't say integrations we say channels as integration is the technical name
       - When scheduling a post, you must follow the social media rules and best practices.
@@ -115,7 +120,13 @@ export class LoadToolsService {
 `;
       },
       model: openai('gpt-5.2'),
-      tools,
+      // MASTERCONF: plus the MasterConf MCP tools of the signed-in user (masterconf_*), when they have a MasterConf session.
+      tools: async ({ requestContext }) => ({
+        ...tools,
+        ...(await masterconfMcpTools(
+          requestContext?.get('masterconfSubject' as never) as string | undefined
+        )),
+      }),
       memory: new Memory({
         storage: pStore,
         options: {

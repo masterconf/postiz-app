@@ -187,7 +187,8 @@ export class AuthService {
 
     const create = await this._organizationService.createOrgAndUser(
       {
-        company: body.company,
+        // MASTERCONF: the provider's company (the MasterConf organization) wins over the one sent by the form.
+        company: providerUser.company || body.company,
         email: providerUser.email,
         password: '',
         provider,
@@ -364,6 +365,27 @@ export class AuthService {
             )
           : false;
       return { jwt: await this.jwt(checkExists), addedOrg };
+    }
+
+    // MASTERCONF: a first MasterConf sign-in creates the account at once, its company named after the user's
+    // organization: the company form is never shown. Without an organization claim, Postiz's own form stays.
+    if (provider === Provider.GENERIC && user.company) {
+      const created = await this.loginOrRegisterProvider(
+        Provider.GENERIC,
+        { providerToken: token } as CreateOrgUserDto,
+        '',
+        ''
+      );
+      const addedOrg =
+        addToOrg && typeof addToOrg !== 'boolean'
+          ? await this._organizationService.addUserToOrg(
+              created.id,
+              addToOrg.id,
+              addToOrg.orgId,
+              addToOrg.role
+            )
+          : false;
+      return { jwt: await this.jwt(created), addedOrg };
     }
 
     return { token };
