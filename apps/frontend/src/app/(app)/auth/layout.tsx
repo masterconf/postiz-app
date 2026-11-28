@@ -16,6 +16,21 @@ export default async function AuthLayout({
 }) {
   const t = await getT();
 
+  // MASTERCONF: with the generic OAuth provider, a sober page: the logo and the page's own content, no testimonials,
+  // no animation.
+  if (process.env.POSTIZ_GENERIC_OAUTH) {
+    return (
+      <MantineWrapper>
+        <Toaster />
+        <ReturnUrlComponent />
+        <div className="bg-newBgColor text-newTextColor flex flex-col items-center justify-center gap-[24px] min-h-screen w-screen p-[20px]">
+          <LogoTextComponent />
+          <div className="flex w-full max-w-[440px]">{children}</div>
+        </div>
+      </MantineWrapper>
+    );
+  }
+
   return (
     <MantineWrapper>
       <Toaster />
