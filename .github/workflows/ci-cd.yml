@@ -1,14 +1,21 @@
-# MASTERCONF: builds our Postiz image (the My MasterConf look) on every push to the masterconf branch.
-name: MasterConf image
+# MASTERCONF: the only workflow of this repository.
+#   CI — on a pull request to masterconf: builds the Postiz image (nothing is published).
+#   CD — on a push to masterconf (a merged pull request): builds the image and publishes it to ghcr.io in the PRD
+#        environment, as ghcr.io/masterconf/postiz-app:<upstream version>-mc.<number> and masterconf-latest.
+# The platform deployment (masterconf/platform_ops, compose.marketing.yml) then puts that image online.
+name: CI/CD
 
 on:
+  pull_request:
+    branches: [masterconf]
+    paths-ignore: ['**.md']
   push:
     branches: [masterconf]
     paths-ignore: ['**.md']
   workflow_dispatch:
 
 concurrency:
-  group: masterconf-image
+  group: ci-cd-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -16,9 +23,31 @@ permissions:
   packages: write
 
 jobs:
-  image:
-    if: github.repository == 'masterconf/postiz-app'
+  ci:
+    name: Build
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.dev
+          platforms: linux/amd64
+          push: false
+          provenance: false
+          cache-from: type=gha
+
+  cd:
+    name: Build and publish
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: PRD
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +56,8 @@ jobs:
         id: tag
         run: |
           upstream="$(tr -d '[:space:]' < masterconf/UPSTREAM_VERSION)"
-          echo "tag=${upstream}-mc.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          # Continues the numbering of the former « MasterConf image » workflow (mc.1 to mc.5).
+          echo "tag=${upstream}-mc.$((GITHUB_RUN_NUMBER + 5))" >> "$GITHUB_OUTPUT"
           echo "version=${upstream}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
