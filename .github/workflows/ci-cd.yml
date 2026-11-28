@@ -26,7 +26,7 @@ jobs:
   ci:
     name: Build
     if: github.event_name == 'pull_request'
-    runs-on: [self-hosted, dedicated-server]
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +46,7 @@ jobs:
   cd:
     name: Build and publish
     if: github.event_name != 'pull_request'
-    runs-on: [self-hosted, dedicated-server]
+    runs-on: ubuntu-latest
     environment: PRD
     timeout-minutes: 120
     steps:

@@ -23,7 +23,7 @@ Every change is marked `MASTERCONF`.
 
 ## CI/CD
 
-`ci-cd.yml` is the repository's only workflow, on the `dedicated-server` runners. On a pull request to `masterconf` it
+`ci-cd.yml` is the repository's only workflow (GitHub-hosted runners). On a pull request to `masterconf` it
 builds the image (nothing published). On a push to `masterconf` it builds and publishes, in the `PRD` environment,
 `ghcr.io/masterconf/postiz-app:<upstream version>-mc.<number>` (and `masterconf-latest`). To deploy it, set that tag in
 `platform_ops` `compose.marketing.yml`.
