@@ -19,8 +19,11 @@ import { PostValidationExceptionFilter } from '@gitroom/backend/api/routes/posts
 import { HttpExceptionFilter } from '@gitroom/nestjs-libraries/services/exception.filter';
 import { ConfigurationChecker } from '@gitroom/helpers/configuration/configuration.checker';
 import { startMcp } from '@gitroom/nestjs-libraries/chat/start.mcp';
+import { startMasterconfSocialApplications } from '@gitroom/nestjs-libraries/integrations/masterconf.social.applications';
 
 async function start() {
+  // MASTERCONF: the social networks' applications set in the MasterConf Platform area.
+  await startMasterconfSocialApplications();
   const app = await NestFactory.create(AppModule, {
     rawBody: true,
     cors: {
