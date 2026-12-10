@@ -20,6 +20,7 @@ Every change is marked `MASTERCONF`.
 | `apps/frontend/public/{favicon.ico,favicon.png,postiz-fav.png,logo.svg,postiz.svg,logo-text.svg,postiz-text.svg}` | My MasterConf logos and favicons |
 | `apps/frontend/src/app/(app)/layout.tsx` and the five `useCookie('mode', …)` | light mode by default (the dark mode stays available) |
 | `.github/workflows/ci-cd.yml` (the only workflow), `masterconf/` | our CI/CD; upstream's workflows are removed |
+| `.claude/agents/postiz-lead.md` | our lead agent, started by the platform lead of `masterconf_platform` |
 
 ## CI/CD
 
