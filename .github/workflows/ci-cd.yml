@@ -1,6 +1,6 @@
 # MASTERCONF: the only workflow of this repository.
-#   CI — on a pull request to masterconf: checks the code review verdict of the description (once ready), then builds
-#        the Postiz image (nothing is published).
+#   CI — on a pull request to masterconf, once it is ready (never on a draft): checks the code review verdict of the
+#        description, then builds the Postiz image (nothing is published).
 #   CD — on a push to masterconf (a merged pull request): builds the image and publishes it to ghcr.io in the PRD
 #        environment, as ghcr.io/masterconf/postiz-app:<upstream version>-mc.<number> and masterconf-latest.
 # The platform deployment (masterconf/platform_ops, compose.marketing.yml) then puts that image online.
@@ -11,7 +11,7 @@ name: CI/CD
 on:
   pull_request:
     branches: [masterconf]
-    # MASTERCONF: ready_for_review too, so marking a draft ready runs the code review verdict check.
+    # MASTERCONF: a draft runs nothing; marking it ready (ready_for_review) runs the verdict check and the build once.
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - '**.md'
@@ -38,7 +38,7 @@ permissions:
 jobs:
   ci:
     name: Build
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
@@ -47,7 +47,6 @@ jobs:
     steps:
       # lead-playbook § 5b: the code review verdict must be in the description of a pull request marked ready.
       - name: Code review verdict in the pull request description
-        if: github.event_name == 'pull_request' && !github.event.pull_request.draft
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
