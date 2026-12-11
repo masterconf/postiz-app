@@ -31,9 +31,10 @@ builds the image (nothing published). On a push to `masterconf` it builds and pu
 `ghcr.io/masterconf/postiz-app:<upstream version>-mc.<number>` (and `masterconf-latest`). To deploy it, set that tag in
 `platform_ops` `compose.marketing.yml`.
 
-A change that touches only documentation or the AI agents' configuration (`**.md`, `.claude/**`,
-`.github/ISSUE_TEMPLATE/**`, `LICENSE`, the `paths-ignore` of `ci-cd.yml`) runs nothing, neither on its pull request
-nor after its merge: none of these files reaches the image. Any other file in the same change runs everything.
+A change that touches only documentation, the AI agents' configuration or the GitHub configuration (`**.md`,
+`docs/**`, `LICENSE`, `.claude/**`, `.github/**` with `ci-cd.yml` itself: the `paths-ignore` of `ci-cd.yml`) runs
+nothing, neither on its pull request nor after its merge: none of these files reaches the image. A workflow change
+alone is therefore first run by the next code change. Any other file in the same change runs everything.
 
 ## Upstream releases
 
