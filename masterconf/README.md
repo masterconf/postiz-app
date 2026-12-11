@@ -29,6 +29,10 @@ builds the image (nothing published). On a push to `masterconf` it builds and pu
 `ghcr.io/masterconf/postiz-app:<upstream version>-mc.<number>` (and `masterconf-latest`). To deploy it, set that tag in
 `platform_ops` `compose.marketing.yml`.
 
+A change that touches only documentation or the AI agents' configuration (`**.md`, `.claude/**`,
+`.github/ISSUE_TEMPLATE/**`, `LICENSE`, the `paths-ignore` of `ci-cd.yml`) runs nothing, neither on its pull request
+nor after its merge: none of these files reaches the image. Any other file in the same change runs everything.
+
 ## Upstream releases
 
 To take a newer Postiz release, merge its tag (`gitroomhq/postiz-app`) into a branch cut from `masterconf`, update
