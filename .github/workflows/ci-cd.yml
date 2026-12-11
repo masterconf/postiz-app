@@ -1,5 +1,6 @@
 # MASTERCONF: the only workflow of this repository.
-#   CI — on a pull request to masterconf: builds the Postiz image (nothing is published).
+#   CI — on a pull request to masterconf, once it is ready (never on a draft): checks the code review verdict of the
+#        description, then builds the Postiz image (nothing is published).
 #   CD — on a push to masterconf (a merged pull request): builds the image and publishes it to ghcr.io in the PRD
 #        environment, as ghcr.io/masterconf/postiz-app:<upstream version>-mc.<number> and masterconf-latest.
 # The platform deployment (masterconf/platform_ops, compose.marketing.yml) then puts that image online.
@@ -11,6 +12,8 @@ name: CI/CD
 on:
   pull_request:
     branches: [masterconf]
+    # MASTERCONF: a draft runs nothing; marking it ready (ready_for_review) runs the verdict check and the build once.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - '**.md'
       - 'docs/**'
@@ -38,10 +41,25 @@ permissions:
 jobs:
   ci:
     name: Build
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
+      # lead-playbook § 5b: the code review verdict must be in the description of a pull request marked ready.
+      - name: Code review verdict in the pull request description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          body="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR}" --jq '.body // ""')"
+          if ! printf '%s\n' "$body" | grep -qE '^Review: (PASS|SKIPPED) '; then
+            echo "::error::No code review verdict in the pull request description (lead-playbook § 5b): add a line 'Review: PASS (<n> passes, masterconf-common:code-reviewer)' or 'Review: SKIPPED (docs or AI configuration only)', then re-run this job."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
 
       - uses: docker/setup-buildx-action@v3
