@@ -33,7 +33,7 @@ ship after it.
    whose direction is settled.
 4. **Deliver.** From an up-to-date `masterconf`, one branch `<type>/<scope>-<subject>` (scopes `ui`, `branding`, `upstream`, `ci`, `docs`) and one pull
    request against `masterconf`, opened **as a draft** at the first push; conventional lowercase commits.
-5. **Ready, merge.** Mark the pull request ready (`ci-cd.yml` builds the image); once every check of the head commit is green, merge it (merge commit). The push to `masterconf` publishes `ghcr.io/masterconf/postiz-app:<upstream version>-mc.<number>`: check that the run ends green and report the tag. Deploying it (the tag in `platform_ops` `compose.marketing.yml`) is platform_ops' work; an upstream release also needs the backend patches of `platform_ops` (`marketing/postiz-patches/`) re-applied: say so.
+5. **Review, ready, merge.** Before marking the pull request ready, run `masterconf-common:code-reviewer` on its diff with the intent block only, fix, two passes at most, then decide (playbook § 5b). Mark it ready (`ci-cd.yml` builds the image); once every check of the head commit is green, merge it with a merge commit, never squash nor rebase (the commit trailers must survive). The push to `masterconf` publishes `ghcr.io/masterconf/postiz-app:<upstream version>-mc.<number>`: check that the run ends green and report the tag. Deploying it (the tag in `platform_ops` `compose.marketing.yml`) is platform_ops' work; an upstream release also needs the backend patches of `platform_ops` (`marketing/postiz-patches/`) re-applied: say so.
 6. **Close** with one status message (playbook: Closing the request).
 
 ## Ask the user first
