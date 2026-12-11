@@ -102,4 +102,8 @@ upstream releases.
   exchange it reports to the platform lead: status line, what was done, branch and pull request, what waits on whom,
   and the questions left open. One lead session per stream, resumed (`--resume`) for follow-ups; a subagent gets only
   the context it needs (playbook § 3b, § 3c).
+- Feature registry: `FEATURES.md` at the root lists this fork's features (Postiz's and ours), one compact entry each.
+  Read it before exploring the code; give a subagent the excerpt it needs, not the whole file. Any pull request that
+  adds, removes, renames or changes the behaviour of a feature updates `FEATURES.md` in the same pull request; an
+  upstream release updates it too. Facts about the current state only: no code, no history, no dates, no TODOs.
 <!-- MASTERCONF: end -->
