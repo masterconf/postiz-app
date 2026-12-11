@@ -78,3 +78,28 @@ const useCommunity = () => {
 - Never silently change the meaning or format of a value persisted in an existing DB column; that affects every reader and all historical rows, so ask first. 
 - Never return a raw Prisma row from a model that holds credentials (`Integration`, `User` and similar) in a controller response. Repository writes on those models must use a `select` with only the fields the caller needs (like `setTimes` with `select: { id: true }`), or the controller returns nothing. This applies even where nearby code looks different.
 - Be extra careful with code invoked by webhooks of external systems (Stripe, RevenueCat and other payment providers), including everything they call down the stack (e.g. `SubscriptionService.createOrUpdateSubscription`, `modifySubscription`, `deleteSubscription`). That code must not throw exceptions: never add a `throw`, and wrap any call that can fail (DB, provider API) so a failure is caught and logged instead of propagating. A webhook that throws leaves billing state half-applied for a paying customer.
+
+<!-- MASTERCONF: start (our section; keep it at the end of the file so upstream releases merge cleanly) -->
+## MasterConf fork
+
+This clone is `masterconf/postiz-app`, the MasterConf fork of Postiz serving `marketing.masterconf.com`. Its lead agent
+is `postiz-lead` (`.claude/agents/postiz-lead.md`), started by the platform lead of `masterconf/masterconf_platform`;
+it has no specialists. `masterconf/README.md` covers our side: branches, our changes (marked `MASTERCONF`), CI/CD and
+upstream releases.
+
+- The default branch is `masterconf` (built and deployed); `main` is an untouched copy of upstream, never committed to.
+- Work trees: work only in the work tree the platform lead provides (`worktrees/postiz-<stream>/` at the workspace
+  root, on the stream's branch cut from the up-to-date `masterconf`), never in the main clone, which keeps `masterconf`
+  checked out.
+- The pull request description carries the line `Work stream: <stream>`.
+- Merge only under the merge lock: `$MASTERCONF_PLATFORM/scripts/merge-lock.sh acquire postiz` before the merge,
+  `release postiz` once the run on `masterconf` has ended.
+- Who talks to whom: any subagent the lead starts (Explore, general-purpose…) talks only within this repository, to
+  the lead and the other subagents. It never contacts an agent or a lead of another repository: no `ask-lead.sh`, no
+  `masterconf-common:ask-another-lead`. A question outside this repository goes back to the lead in its `## Handoff`.
+  Only `postiz-lead` asks another repository's lead, and only for facts, with `ask-another-lead`. Asked by another
+  lead, it answers that lead (not the platform lead) and never relays the question to a third lead. At the end of every
+  exchange it reports to the platform lead: status line, what was done, branch and pull request, what waits on whom,
+  and the questions left open. One lead session per stream, resumed (`--resume`) for follow-ups; a subagent gets only
+  the context it needs (playbook § 3b, § 3c).
+<!-- MASTERCONF: end -->
