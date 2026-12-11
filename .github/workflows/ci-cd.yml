@@ -3,8 +3,9 @@
 #   CD — on a push to masterconf (a merged pull request): builds the image and publishes it to ghcr.io in the PRD
 #        environment, as ghcr.io/masterconf/postiz-app:<upstream version>-mc.<number> and masterconf-latest.
 # The platform deployment (masterconf/platform_ops, compose.marketing.yml) then puts that image online.
-# A change that touches only documentation or the AI agents' configuration (the paths-ignore list below, none of
-# which reaches the image: see .dockerignore) runs nothing. No branch protection requires these checks.
+# A change that touches only documentation, the AI agents' configuration or the GitHub configuration, this workflow
+# included (the paths-ignore list below, none of which reaches the image: see .dockerignore), runs nothing; the next
+# code change runs an edited workflow. No branch protection requires these checks.
 name: CI/CD
 
 on:
@@ -12,16 +13,18 @@ on:
     branches: [masterconf]
     paths-ignore:
       - '**.md'
-      - '.claude/**'
-      - '.github/ISSUE_TEMPLATE/**'
+      - 'docs/**'
       - 'LICENSE'
+      - '.claude/**'
+      - '.github/**'
   push:
     branches: [masterconf]
     paths-ignore:
       - '**.md'
-      - '.claude/**'
-      - '.github/ISSUE_TEMPLATE/**'
+      - 'docs/**'
       - 'LICENSE'
+      - '.claude/**'
+      - '.github/**'
   workflow_dispatch:
 
 concurrency:
