@@ -78,3 +78,20 @@ const useCommunity = () => {
 - Never silently change the meaning or format of a value persisted in an existing DB column; that affects every reader and all historical rows, so ask first. 
 - Never return a raw Prisma row from a model that holds credentials (`Integration`, `User` and similar) in a controller response. Repository writes on those models must use a `select` with only the fields the caller needs (like `setTimes` with `select: { id: true }`), or the controller returns nothing. This applies even where nearby code looks different.
 - Be extra careful with code invoked by webhooks of external systems (Stripe, RevenueCat and other payment providers), including everything they call down the stack (e.g. `SubscriptionService.createOrUpdateSubscription`, `modifySubscription`, `deleteSubscription`). That code must not throw exceptions: never add a `throw`, and wrap any call that can fail (DB, provider API) so a failure is caught and logged instead of propagating. A webhook that throws leaves billing state half-applied for a paying customer.
+
+<!-- MASTERCONF: start (our section; keep it at the end of the file so upstream releases merge cleanly) -->
+## MasterConf fork
+
+This clone is `masterconf/postiz-app`, the MasterConf fork of Postiz serving `marketing.masterconf.com`. Its lead agent
+is `postiz-lead` (`.claude/agents/postiz-lead.md`), started by the platform lead of `masterconf/masterconf_platform`;
+it has no specialists. `masterconf/README.md` covers our side: branches, our changes (marked `MASTERCONF`), CI/CD and
+upstream releases.
+
+- The default branch is `masterconf` (built and deployed); `main` is an untouched copy of upstream, never committed to.
+- Work trees: work only in the work tree the platform lead provides (`worktrees/postiz-<stream>/` at the workspace
+  root, on the stream's branch cut from the up-to-date `masterconf`), never in the main clone, which keeps `masterconf`
+  checked out.
+- The pull request description carries the line `Work stream: <stream>`.
+- Merge only under the merge lock: `$MASTERCONF_PLATFORM/scripts/merge-lock.sh acquire postiz` before the merge,
+  `release postiz` once the run on `masterconf` has ended.
+<!-- MASTERCONF: end -->

@@ -21,6 +21,7 @@ Every change is marked `MASTERCONF`.
 | `apps/frontend/src/app/(app)/layout.tsx` and the five `useCookie('mode', …)` | light mode by default (the dark mode stays available) |
 | `.github/workflows/ci-cd.yml` (the only workflow), `masterconf/` | our CI/CD; upstream's workflows are removed |
 | `.claude/agents/postiz-lead.md` | our lead agent, started by the platform lead of `masterconf_platform` |
+| `CLAUDE.md` | one section at the end, between `MASTERCONF` markers: our lead, the default branch, work trees and the merge lock |
 
 ## CI/CD
 
