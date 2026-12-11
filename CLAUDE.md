@@ -94,4 +94,12 @@ upstream releases.
 - The pull request description carries the line `Work stream: <stream>`.
 - Merge only under the merge lock: `$MASTERCONF_PLATFORM/scripts/merge-lock.sh acquire postiz` before the merge,
   `release postiz` once the run on `masterconf` has ended.
+- Who talks to whom: any subagent the lead starts (Explore, general-purpose…) talks only within this repository, to
+  the lead and the other subagents. It never contacts an agent or a lead of another repository: no `ask-lead.sh`, no
+  `masterconf-common:ask-another-lead`. A question outside this repository goes back to the lead in its `## Handoff`.
+  Only `postiz-lead` asks another repository's lead, and only for facts, with `ask-another-lead`. Asked by another
+  lead, it answers that lead (not the platform lead) and never relays the question to a third lead. At the end of every
+  exchange it reports to the platform lead: status line, what was done, branch and pull request, what waits on whom,
+  and the questions left open. One lead session per stream, resumed (`--resume`) for follow-ups; a subagent gets only
+  the context it needs (playbook § 3b, § 3c).
 <!-- MASTERCONF: end -->
