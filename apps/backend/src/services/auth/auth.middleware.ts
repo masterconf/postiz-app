@@ -8,6 +8,7 @@ import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.man
 import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/exception.filter';
 import { MastraService } from '@gitroom/nestjs-libraries/chat/mastra.service';
 import { setSentryUserContext } from '@gitroom/nestjs-libraries/sentry/initialize.sentry';
+import { masterconfSessionState } from '@gitroom/nestjs-libraries/chat/masterconf.mcp'; // MASTERCONF
 
 export const removeAuth = (res: Response) => {
   res.cookie('auth', '', {
@@ -54,6 +55,17 @@ export class AuthMiddleware implements NestMiddleware {
       }
 
       if (!user.activated) {
+        throw new HttpForbiddenException();
+      }
+
+      // MASTERCONF: a MasterConf account keeps Postiz only while Keycloak still renews its session. Once Keycloak refuses
+      // it (account disabled, removed from MasterConf, session revoked), the user is signed out, and signing in again goes
+      // through Keycloak, which refuses them. Keycloak unreachable: the user stays signed in (masterconf.mcp.ts).
+      if (
+        user.providerName === 'GENERIC' &&
+        user.providerId &&
+        (await masterconfSessionState(user.providerId)) === 'ended'
+      ) {
         throw new HttpForbiddenException();
       }
 

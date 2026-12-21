@@ -96,6 +96,10 @@ export class CopilotController {
     if (user?.providerName === 'GENERIC' && user.providerId) {
       requestContext.set('masterconfSubject' as any, user.providerId);
     }
+    // MASTERCONF: the MasterConf organization of the active workspace: the MasterConf tools serve only its own members.
+    if (organization?.masterconfRef) {
+      requestContext.set('masterconfWorkspaceRef' as any, organization.masterconfRef);
+    }
 
     const agents = MastraAgent.getLocalAgents({
       resourceId: organization.id,

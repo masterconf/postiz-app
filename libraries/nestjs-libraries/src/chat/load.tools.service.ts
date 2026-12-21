@@ -124,7 +124,8 @@ export class LoadToolsService {
       tools: async ({ requestContext }) => ({
         ...tools,
         ...(await masterconfMcpTools(
-          requestContext?.get('masterconfSubject' as never) as string | undefined
+          requestContext?.get('masterconfSubject' as never) as string | undefined,
+          requestContext?.get('masterconfWorkspaceRef' as never) as string | undefined
         )),
       }),
       memory: new Memory({
