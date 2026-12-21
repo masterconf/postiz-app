@@ -1,8 +1,9 @@
 // MASTERCONF: the agent reads the signed-in user's MasterConf organization (events, registrations, calls for papers)
 // through the MasterConf MCP server, with the user's own MasterConf (Keycloak) session: no second sign-in.
 //
-// - At sign-in, the generic OAuth provider hands the Keycloak refresh token to saveMasterconfSession: it is kept
-//   encrypted in Redis, under the user's Keycloak subject (the Postiz user's providerId), for 30 days.
+// - At sign-in, the generic OAuth provider holds the Keycloak tokens (holdMasterconfSignIn) until the userinfo answer
+//   names the user (keepMasterconfSignIn): the refresh token is kept encrypted in Redis, under the user's Keycloak
+//   subject (the Postiz user's providerId), for 30 days.
 // - When the agent runs, masterconfMcpTools trades it for a fresh access token (its audience is the MCP server, given by
 //   the MCP read scopes of the Keycloak client) and lists the MCP server's tools with it, namespaced `masterconf_*`.
 // - The tools are given only in the workspace of the user's own MasterConf organization (Organization.masterconfRef).
@@ -18,7 +19,8 @@ const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 const EXPIRY_MARGIN_MS = 30_000;
 const logger = new Logger('MasterconfMcp');
 
-const sessionKey = (subject: string) => `masterconf:keycloak-session:${subject}`;
+const sessionKey = (subject: string) =>
+  `masterconf:keycloak-session:${subject}`;
 
 interface AccessToken {
   token: string;
@@ -41,15 +43,28 @@ function subjectOf(jwt: string): string | undefined {
   }
 }
 
-/** Keeps the user's Keycloak refresh token after a MasterConf sign-in. Never throws: a failure only means no MasterConf tools. */
+/**
+ * Keeps the user's Keycloak refresh token after a MasterConf sign-in or a renewal, under `subject` (the user's Keycloak
+ * subject, the Postiz user's providerId) or, when not given, the access token's `sub`. Never throws: a failure only means
+ * no MasterConf tools and, for the auth middleware, a new sign-in through Keycloak.
+ */
 export async function saveMasterconfSession(
   accessToken: string,
   refreshToken?: string,
-  expiresIn?: number
+  expiresIn?: number,
+  subject = subjectOf(accessToken)
 ) {
   try {
-    const subject = subjectOf(accessToken);
-    if (!subject || !refreshToken) {
+    if (!subject) {
+      return;
+    }
+    if (expiresIn) {
+      accessTokens.set(subject, {
+        token: accessToken,
+        expiresAt: Date.now() + expiresIn * 1000,
+      });
+    }
+    if (!refreshToken) {
       return;
     }
     await ioRedis.set(
@@ -58,17 +73,54 @@ export async function saveMasterconfSession(
       'EX',
       SESSION_TTL_SECONDS
     );
-    if (expiresIn) {
-      accessTokens.set(subject, {
-        token: accessToken,
-        expiresAt: Date.now() + expiresIn * 1000,
-      });
-    }
   } catch (err) {
     logger.warn(
-      `MasterConf session not kept: ${err instanceof Error ? err.name : 'error'}`
+      `MasterConf session not kept: ${
+        err instanceof Error ? err.name : 'error'
+      }`
     );
   }
+}
+
+// The tokens of a sign-in, between the token exchange (getToken) and the userinfo answer (getUser), which names the
+// subject the session is kept under: the userinfo `sub`, the one the Postiz user is found by.
+const signIns = new Map<
+  string,
+  { refreshToken?: string; expiresIn?: number; at: number }
+>();
+const SIGN_IN_HOLD_MS = 60_000;
+
+/** Holds a sign-in's tokens until its userinfo answer (keepMasterconfSignIn). Never throws. */
+export function holdMasterconfSignIn(
+  accessToken: string,
+  refreshToken?: string,
+  expiresIn?: number
+) {
+  const now = Date.now();
+  for (const [token, held] of signIns) {
+    if (now - held.at > SIGN_IN_HOLD_MS) {
+      signIns.delete(token);
+    }
+  }
+  signIns.set(accessToken, { refreshToken, expiresIn, at: now });
+}
+
+/** Keeps a held sign-in's session under the userinfo subject. Never throws. */
+export async function keepMasterconfSignIn(
+  accessToken: string,
+  subject?: string
+) {
+  const held = signIns.get(accessToken);
+  signIns.delete(accessToken);
+  if (!held || !subject) {
+    return;
+  }
+  await saveMasterconfSession(
+    accessToken,
+    held.refreshToken,
+    held.expiresIn,
+    subject
+  );
 }
 
 /** What a refresh learnt: a fresh access token, the session ended (Keycloak refused it, or none is kept), or nothing sure. */
@@ -78,15 +130,29 @@ type Refreshed =
   | { state: 'unknown' };
 
 function keycloakConfigured() {
-  const { POSTIZ_OAUTH_TOKEN_URL, POSTIZ_OAUTH_CLIENT_ID, POSTIZ_OAUTH_CLIENT_SECRET } =
-    process.env;
-  return !!(POSTIZ_OAUTH_TOKEN_URL && POSTIZ_OAUTH_CLIENT_ID && POSTIZ_OAUTH_CLIENT_SECRET);
+  const {
+    POSTIZ_OAUTH_TOKEN_URL,
+    POSTIZ_OAUTH_CLIENT_ID,
+    POSTIZ_OAUTH_CLIENT_SECRET,
+  } = process.env;
+  return !!(
+    POSTIZ_OAUTH_TOKEN_URL &&
+    POSTIZ_OAUTH_CLIENT_ID &&
+    POSTIZ_OAUTH_CLIENT_SECRET
+  );
 }
 
 async function refresh(subject: string): Promise<Refreshed> {
-  const { POSTIZ_OAUTH_TOKEN_URL, POSTIZ_OAUTH_CLIENT_ID, POSTIZ_OAUTH_CLIENT_SECRET } =
-    process.env;
-  if (!POSTIZ_OAUTH_TOKEN_URL || !POSTIZ_OAUTH_CLIENT_ID || !POSTIZ_OAUTH_CLIENT_SECRET) {
+  const {
+    POSTIZ_OAUTH_TOKEN_URL,
+    POSTIZ_OAUTH_CLIENT_ID,
+    POSTIZ_OAUTH_CLIENT_SECRET,
+  } = process.env;
+  if (
+    !POSTIZ_OAUTH_TOKEN_URL ||
+    !POSTIZ_OAUTH_CLIENT_ID ||
+    !POSTIZ_OAUTH_CLIENT_SECRET
+  ) {
     return { state: 'unknown' };
   }
   const stored = await ioRedis.get(sessionKey(subject));
@@ -109,14 +175,23 @@ async function refresh(subject: string): Promise<Refreshed> {
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) {
-    if (response.status === 400 || response.status === 401) {
-      // The session ended (signed out, expired, revoked): forget it, the next sign-in keeps a new one.
+    const error = await response
+      .json()
+      .then((answer) => answer?.error)
+      .catch(() => undefined);
+    if (response.status === 400 && error === 'invalid_grant') {
+      // Keycloak refuses this user's session (account disabled or removed, session expired or revoked). Unless another
+      // renewal replaced the stored token meanwhile, forget it: the next sign-in keeps a new one.
+      if ((await ioRedis.get(sessionKey(subject))) !== stored) {
+        return { state: 'unknown' };
+      }
       await ioRedis.del(sessionKey(subject));
       accessTokens.delete(subject);
-      logger.warn(`MasterConf session refresh refused (HTTP ${response.status})`);
+      logger.warn('MasterConf session ended (Keycloak refused its renewal)');
       return { state: 'ended' };
     }
-    logger.warn(`MasterConf session refresh refused (HTTP ${response.status})`);
+    // Anything else (our client refused, Keycloak failing) says nothing about the user: they stay signed in.
+    logger.warn(`MasterConf session refresh failed (HTTP ${response.status})`);
     return { state: 'unknown' };
   }
   const body = await response.json();
@@ -126,7 +201,8 @@ async function refresh(subject: string): Promise<Refreshed> {
   await saveMasterconfSession(
     body.access_token,
     body.refresh_token,
-    body.expires_in || 60
+    body.expires_in || 60,
+    subject
   );
   return { state: 'active', token: body.access_token };
 }
@@ -227,14 +303,18 @@ export async function masterconfMcpTools(
     }
     const { tools, errors } = await entry.client.listToolsWithErrors();
     if (errors && Object.keys(errors).length) {
-      logger.warn(`MasterConf MCP unavailable: ${Object.keys(errors).join(', ')}`);
+      logger.warn(
+        `MasterConf MCP unavailable: ${Object.keys(errors).join(', ')}`
+      );
       clients.delete(subject);
       entry.client.disconnect().catch(() => undefined);
     }
     return tools || {};
   } catch (err) {
     logger.warn(
-      `MasterConf MCP tools not loaded: ${err instanceof Error ? err.name : 'error'}`
+      `MasterConf MCP tools not loaded: ${
+        err instanceof Error ? err.name : 'error'
+      }`
     );
     return {};
   }

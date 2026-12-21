@@ -179,7 +179,10 @@ export class AuthService {
     );
     if (user) {
       // MASTERCONF: every sign-in joins the workspace of the user's MasterConf organization.
-      await this.joinMasterconfOrganization(user.id, providerUser.organizationRef);
+      await this.joinMasterconfOrganization(
+        user.id,
+        providerUser.organizationRef
+      );
       return user;
     }
 
@@ -198,22 +201,39 @@ export class AuthService {
       return sharedUser;
     }
 
-    const create = await this._organizationService.createOrgAndUser(
-      {
-        // MASTERCONF: the provider's company (the MasterConf organization) wins over the one sent by the form.
-        company: providerUser.company || body.company,
-        // MASTERCONF: the new workspace belongs to the user's MasterConf organization.
-        masterconfRef:
-          provider === Provider.GENERIC ? providerUser.organizationRef : undefined,
-        email: providerUser.email,
-        password: '',
+    let create: Awaited<ReturnType<OrganizationService['createOrgAndUser']>>;
+    try {
+      create = await this._organizationService.createOrgAndUser(
+        {
+          // MASTERCONF: the provider's company (the MasterConf organization) wins over the one sent by the form.
+          company: providerUser.company || body.company,
+          // MASTERCONF: the new workspace belongs to the user's MasterConf organization.
+          masterconfRef:
+            provider === Provider.GENERIC
+              ? providerUser.organizationRef
+              : undefined,
+          email: providerUser.email,
+          password: '',
+          provider,
+          providerId: providerUser.id,
+          datafast_visitor_id: body.datafast_visitor_id,
+        },
+        ip,
+        userAgent
+      );
+    } catch (err) {
+      // MASTERCONF: another first sign-in of the same organization created its workspace at the same time: join it.
+      const joined = await this.createInMasterconfOrganization(
         provider,
-        providerId: providerUser.id,
-        datafast_visitor_id: body.datafast_visitor_id,
-      },
-      ip,
-      userAgent
-    );
+        providerUser,
+        ip,
+        userAgent
+      );
+      if (joined) {
+        return joined;
+      }
+      throw err;
+    }
 
     this._track('register', providerUser.email, body.datafast_visitor_id).catch(
       (err) => {}
@@ -429,20 +449,32 @@ export class AuthService {
       return undefined;
     }
     try {
-      const shared = await this._organizationService.getOrgByMasterconfRef(masterconfRef);
+      const shared = await this._organizationService.getOrgByMasterconfRef(
+        masterconfRef
+      );
       if (shared) {
         await this._organizationService.addMasterconfMember(userId, shared.id);
         return shared.id;
       }
-      const own = await this._organizationService.getOwnOrgWithoutMasterconfRef(userId);
-      if (own && (await this._organizationService.setMasterconfRef(own.id, masterconfRef))) {
+      const own = await this._organizationService.getOwnOrgWithoutMasterconfRef(
+        userId
+      );
+      if (
+        own &&
+        (await this._organizationService.setMasterconfRef(
+          own.id,
+          masterconfRef
+        ))
+      ) {
         return own.id;
       }
     } catch (err) {
       // another sign-in of the same organization tied a workspace at the same time: join that one below
     }
     try {
-      const shared = await this._organizationService.getOrgByMasterconfRef(masterconfRef);
+      const shared = await this._organizationService.getOrgByMasterconfRef(
+        masterconfRef
+      );
       if (shared) {
         await this._organizationService.addMasterconfMember(userId, shared.id);
         return shared.id;

@@ -2,7 +2,10 @@ import {
   AuthProvider,
   AuthProviderAbstract,
 } from '@gitroom/backend/services/auth/providers.interface';
-import { saveMasterconfSession } from '@gitroom/nestjs-libraries/chat/masterconf.mcp'; // MASTERCONF
+import {
+  holdMasterconfSignIn,
+  keepMasterconfSignIn,
+} from '@gitroom/nestjs-libraries/chat/masterconf.mcp'; // MASTERCONF
 
 @AuthProvider({ provider: 'GENERIC' })
 export class OauthProvider extends AuthProviderAbstract {
@@ -75,14 +78,12 @@ export class OauthProvider extends AuthProviderAbstract {
     }
 
     const { access_token, refresh_token, expires_in } = await response.json();
-    // MASTERCONF: keep the MasterConf session for the agent's MasterConf tools (never throws).
-    await saveMasterconfSession(access_token, refresh_token, expires_in);
+    // MASTERCONF: keep the MasterConf session (the agent's MasterConf tools, Postiz's own session), once getUser names the user.
+    holdMasterconfSignIn(access_token, refresh_token, expires_in);
     return access_token;
   }
 
-  async getUser(
-    access_token: string
-  ): Promise<{
+  async getUser(access_token: string): Promise<{
     email: string;
     id: string;
     company?: string;
@@ -102,8 +103,12 @@ export class OauthProvider extends AuthProviderAbstract {
     }
 
     // MASTERCONF: the company of a new account is the user's MasterConf organization (Keycloak claims), never typed.
-    const { email, sub: id, organization_name, organization_ref } =
-      await response.json();
+    const {
+      email,
+      sub: id,
+      organization_name,
+      organization_ref,
+    } = await response.json();
     const company = [organization_name, organization_ref]
       .map((value) => (typeof value === 'string' ? value.trim() : ''))
       .find((value) => value.length > 0);
@@ -112,6 +117,8 @@ export class OauthProvider extends AuthProviderAbstract {
       typeof organization_ref === 'string' && organization_ref.trim()
         ? organization_ref.trim()
         : undefined;
+    // MASTERCONF: the session is kept under the userinfo subject, the one the Postiz user is found by (never throws).
+    await keepMasterconfSignIn(access_token, id);
     return { email, id, company, organizationRef };
   }
 }

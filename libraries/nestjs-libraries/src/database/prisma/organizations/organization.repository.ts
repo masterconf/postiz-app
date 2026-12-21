@@ -734,6 +734,7 @@ export class OrganizationRepository {
       },
       data: {
         deletedAt: new Date(),
+        masterconfRef: null, // MASTERCONF: the organization's next sign-in creates a new workspace
       },
     });
   }
