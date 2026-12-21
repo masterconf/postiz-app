@@ -5,7 +5,14 @@ export abstract class AuthProviderAbstract {
   abstract getToken(code: string, redirectUri?: string): Promise<string>;
   abstract getUser(
     providerToken: string
-  ): Promise<{ email: string; id: string; company?: string }> | false; // MASTERCONF: company
+  ):
+    | Promise<{
+        email: string;
+        id: string;
+        company?: string; // MASTERCONF
+        organizationRef?: string; // MASTERCONF: the MasterConf organization of a MasterConf sign-in
+      }>
+    | false;
   async postRegistration(
     providerToken: string,
     orgId: string

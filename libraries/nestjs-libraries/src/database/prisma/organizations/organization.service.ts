@@ -18,7 +18,10 @@ export class OrganizationService {
     private _notificationsService: NotificationService
   ) {}
   async createOrgAndUser(
-    body: Omit<CreateOrgUserDto, 'providerToken'> & { providerId?: string },
+    body: Omit<CreateOrgUserDto, 'providerToken'> & {
+      providerId?: string;
+      masterconfRef?: string; // MASTERCONF
+    },
     ip: string,
     userAgent: string
   ) {
@@ -28,6 +31,30 @@ export class OrganizationService {
       ip,
       userAgent
     );
+  }
+
+  // MASTERCONF: one workspace per MasterConf organization (organization.repository.ts).
+  getOrgByMasterconfRef(masterconfRef: string) {
+    return this._organizationRepository.getOrgByMasterconfRef(masterconfRef);
+  }
+
+  getOwnOrgWithoutMasterconfRef(userId: string) {
+    return this._organizationRepository.getOwnOrgWithoutMasterconfRef(userId);
+  }
+
+  setMasterconfRef(orgId: string, masterconfRef: string) {
+    return this._organizationRepository.setMasterconfRef(orgId, masterconfRef);
+  }
+
+  addMasterconfMember(userId: string, orgId: string) {
+    return this._organizationRepository.addMasterconfMember(userId, orgId);
+  }
+
+  createUserInOrg(
+    orgId: string,
+    body: { email: string; providerId: string; ip: string; agent: string }
+  ) {
+    return this._organizationRepository.createUserInOrg(orgId, body);
   }
 
   async getCount() {

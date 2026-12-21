@@ -471,7 +471,10 @@ export class OrganizationRepository {
   }
 
   async createOrgAndUser(
-    body: Omit<CreateOrgUserDto, 'providerToken'> & { providerId?: string },
+    body: Omit<CreateOrgUserDto, 'providerToken'> & {
+      providerId?: string;
+      masterconfRef?: string; // MASTERCONF
+    },
     hasEmail: boolean,
     ip: string,
     userAgent: string
@@ -479,6 +482,7 @@ export class OrganizationRepository {
     return this._organization.model.organization.create({
       data: {
         name: body.company,
+        masterconfRef: body.masterconfRef || null, // MASTERCONF
         apiKey: AuthService.fixedEncryption(makeSecureId(20)),
         allowTrial: true,
         isTrailing: true,
@@ -508,6 +512,76 @@ export class OrganizationRepository {
           select: {
             user: true,
           },
+        },
+      },
+    });
+  }
+
+  // MASTERCONF: one workspace per MasterConf organization, shared by its members (auth.service.ts).
+  getOrgByMasterconfRef(masterconfRef: string) {
+    return this._organization.model.organization.findFirst({
+      where: { masterconfRef, deletedAt: null },
+      select: { id: true },
+    });
+  }
+
+  // MASTERCONF: the oldest workspace the user created (SUPERADMIN) that no MasterConf organization holds yet.
+  getOwnOrgWithoutMasterconfRef(userId: string) {
+    return this._organization.model.organization.findFirst({
+      where: {
+        masterconfRef: null,
+        deletedAt: null,
+        users: { some: { userId, role: Role.SUPERADMIN } },
+      },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    });
+  }
+
+  // MASTERCONF: ties a workspace to its MasterConf organization, only while no workspace holds it (the ref is unique).
+  async setMasterconfRef(orgId: string, masterconfRef: string) {
+    const { count } = await this._organization.model.organization.updateMany({
+      where: { id: orgId, masterconfRef: null },
+      data: { masterconfRef },
+    });
+    return count > 0;
+  }
+
+  // MASTERCONF: makes the user a member of the workspace of their MasterConf organization. A membership that exists is
+  // left as it is (a member an admin disabled stays disabled).
+  async addMasterconfMember(userId: string, orgId: string) {
+    const exists = await this._userOrg.model.userOrganization.findFirst({
+      where: { userId, organizationId: orgId },
+      select: { id: true },
+    });
+    if (exists) {
+      return false;
+    }
+    await this._userOrg.model.userOrganization.create({
+      data: { userId, organizationId: orgId, role: Role.ADMIN },
+      select: { id: true },
+    });
+    return true;
+  }
+
+  // MASTERCONF: a first MasterConf sign-in whose organization already has its workspace creates the user in it, no
+  // workspace of their own.
+  createUserInOrg(
+    orgId: string,
+    body: { email: string; providerId: string; ip: string; agent: string }
+  ) {
+    return this._user.model.user.create({
+      data: {
+        activated: true,
+        email: body.email,
+        password: '',
+        providerName: 'GENERIC',
+        providerId: body.providerId,
+        timezone: 0,
+        ip: body.ip,
+        agent: body.agent,
+        organizations: {
+          create: { organizationId: orgId, role: Role.ADMIN },
         },
       },
     });

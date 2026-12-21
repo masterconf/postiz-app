@@ -19,6 +19,8 @@ Every change is marked `MASTERCONF`.
 | `apps/frontend/src/components/new-layout/logo.tsx` | the My MasterConf icon in the side menu |
 | `apps/frontend/public/{favicon.ico,favicon.png,postiz-fav.png,logo.svg,postiz.svg,logo-text.svg,postiz-text.svg}` | My MasterConf logos and favicons |
 | `apps/frontend/src/app/(app)/layout.tsx` and the five `useCookie('mode', …)` | light mode by default (the dark mode stays available) |
+| `libraries/nestjs-libraries/src/database/prisma/schema.prisma`, `organizations/organization.{repository,service}.ts`, `apps/backend/src/services/auth/{auth.service,auth.middleware,providers.interface,providers/oauth.provider}.ts` | MasterConf sign-in: one workspace per MasterConf organization (`Organization.masterconfRef`, claim `organization_ref`) shared by its members; Postiz's session holds only while Keycloak renews the user's session |
+| `libraries/nestjs-libraries/src/chat/{masterconf.mcp,load.tools.service}.ts`, `apps/backend/src/api/routes/copilot.controller.ts` | the agent's MasterConf tools (the user's Keycloak session), only in the workspace of the user's own organization |
 | `.github/workflows/ci-cd.yml` (the only workflow), `masterconf/` | our CI/CD; upstream's workflows are removed |
 | `.claude/agents/postiz-lead.md` | our lead agent, started by the platform lead of `masterconf_platform` |
 | `CLAUDE.md` | one section at the end, between `MASTERCONF` markers: our lead, the default branch, work trees, the merge lock who talks to whom and the feature registry rule |

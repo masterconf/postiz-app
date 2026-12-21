@@ -82,7 +82,12 @@ export class OauthProvider extends AuthProviderAbstract {
 
   async getUser(
     access_token: string
-  ): Promise<{ email: string; id: string; company?: string }> {
+  ): Promise<{
+    email: string;
+    id: string;
+    company?: string;
+    organizationRef?: string;
+  }> {
     const { userInfoUrl } = this.getConfig();
     const response = await fetch(`${userInfoUrl}`, {
       headers: {
@@ -102,6 +107,11 @@ export class OauthProvider extends AuthProviderAbstract {
     const company = [organization_name, organization_ref]
       .map((value) => (typeof value === 'string' ? value.trim() : ''))
       .find((value) => value.length > 0);
-    return { email, id, company };
+    // MASTERCONF: the MasterConf organization whose shared workspace the user joins (auth.service.ts).
+    const organizationRef =
+      typeof organization_ref === 'string' && organization_ref.trim()
+        ? organization_ref.trim()
+        : undefined;
+    return { email, id, company, organizationRef };
   }
 }

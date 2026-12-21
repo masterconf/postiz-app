@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Provider, User } from '@prisma/client';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
 import { LoginUserDto } from '@gitroom/nestjs-libraries/dtos/auth/login.user.dto';
@@ -178,6 +178,8 @@ export class AuthService {
       provider
     );
     if (user) {
+      // MASTERCONF: every sign-in joins the workspace of the user's MasterConf organization.
+      await this.joinMasterconfOrganization(user.id, providerUser.organizationRef);
       return user;
     }
 
@@ -185,10 +187,24 @@ export class AuthService {
       throw new Error('Registration is disabled');
     }
 
+    // MASTERCONF: the MasterConf organization already has its workspace: the new user is created in it, as a member.
+    const sharedUser = await this.createInMasterconfOrganization(
+      provider,
+      providerUser,
+      ip,
+      userAgent
+    );
+    if (sharedUser) {
+      return sharedUser;
+    }
+
     const create = await this._organizationService.createOrgAndUser(
       {
         // MASTERCONF: the provider's company (the MasterConf organization) wins over the one sent by the form.
         company: providerUser.company || body.company,
+        // MASTERCONF: the new workspace belongs to the user's MasterConf organization.
+        masterconfRef:
+          provider === Provider.GENERIC ? providerUser.organizationRef : undefined,
         email: providerUser.email,
         password: '',
         provider,
@@ -352,6 +368,11 @@ export class AuthService {
       provider as Provider
     );
     if (checkExists) {
+      // MASTERCONF: every sign-in joins the workspace of the user's MasterConf organization, which becomes the active one.
+      const masterconfOrgId = await this.joinMasterconfOrganization(
+        checkExists.id,
+        user.organizationRef
+      );
       // Existing user signing in via OAuth while holding a valid team invite.
       // This path bypasses routeAuth, so join the inviting org here too (OAuth
       // accounts are always activated, so there is no activation gate to clear).
@@ -364,7 +385,12 @@ export class AuthService {
               addToOrg.role
             )
           : false;
-      return { jwt: await this.jwt(checkExists), addedOrg };
+      return {
+        jwt: await this.jwt(checkExists),
+        addedOrg:
+          addedOrg ||
+          (masterconfOrgId ? { organizationId: masterconfOrgId } : false), // MASTERCONF
+      };
     }
 
     // MASTERCONF: a first MasterConf sign-in creates the account at once, its company named after the user's
@@ -389,6 +415,67 @@ export class AuthService {
     }
 
     return { token };
+  }
+
+  // MASTERCONF: one Postiz workspace per MasterConf organization (Keycloak claim organization_ref), shared by its members.
+  // The workspace that holds the organization is joined; when none does yet, the oldest workspace the user created takes
+  // it (the one Postiz made at their first sign-in). Never throws: a failure leaves the user's workspaces as they were.
+  // Returns the workspace's id, or nothing when the user has none for their organization.
+  private async joinMasterconfOrganization(
+    userId: string,
+    masterconfRef?: string
+  ): Promise<string | undefined> {
+    if (!masterconfRef) {
+      return undefined;
+    }
+    try {
+      const shared = await this._organizationService.getOrgByMasterconfRef(masterconfRef);
+      if (shared) {
+        await this._organizationService.addMasterconfMember(userId, shared.id);
+        return shared.id;
+      }
+      const own = await this._organizationService.getOwnOrgWithoutMasterconfRef(userId);
+      if (own && (await this._organizationService.setMasterconfRef(own.id, masterconfRef))) {
+        return own.id;
+      }
+    } catch (err) {
+      // another sign-in of the same organization tied a workspace at the same time: join that one below
+    }
+    try {
+      const shared = await this._organizationService.getOrgByMasterconfRef(masterconfRef);
+      if (shared) {
+        await this._organizationService.addMasterconfMember(userId, shared.id);
+        return shared.id;
+      }
+    } catch (err) {
+      Logger.warn('MasterConf workspace not joined', 'AuthService');
+    }
+    return undefined;
+  }
+
+  // MASTERCONF: a first MasterConf sign-in whose organization has its workspace creates the user in it (no workspace of
+  // their own). Returns nothing when the organization has no workspace yet: Postiz then creates one for it.
+  private async createInMasterconfOrganization(
+    provider: Provider,
+    providerUser: { email: string; id: string; organizationRef?: string },
+    ip: string,
+    userAgent: string
+  ) {
+    if (provider !== Provider.GENERIC || !providerUser.organizationRef) {
+      return undefined;
+    }
+    const shared = await this._organizationService.getOrgByMasterconfRef(
+      providerUser.organizationRef
+    );
+    if (!shared) {
+      return undefined;
+    }
+    return this._organizationService.createUserInOrg(shared.id, {
+      email: providerUser.email,
+      providerId: providerUser.id,
+      ip,
+      agent: userAgent,
+    });
   }
 
   private async jwt(user: User) {
