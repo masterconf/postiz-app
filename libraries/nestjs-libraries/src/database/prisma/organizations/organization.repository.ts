@@ -517,10 +517,12 @@ export class OrganizationRepository {
     });
   }
 
-  // MASTERCONF: one workspace per MasterConf organization, shared by its members (auth.service.ts).
+  // MASTERCONF: one workspace per MasterConf organization, shared by its members (auth.service.ts). Two first sign-ins at
+  // the same instant may each create one: the oldest is the organization's, and every later sign-in joins it.
   getOrgByMasterconfRef(masterconfRef: string) {
     return this._organization.model.organization.findFirst({
       where: { masterconfRef, deletedAt: null },
+      orderBy: { createdAt: 'asc' },
       select: { id: true },
     });
   }
@@ -538,7 +540,7 @@ export class OrganizationRepository {
     });
   }
 
-  // MASTERCONF: ties a workspace to its MasterConf organization, only while no workspace holds it (the ref is unique).
+  // MASTERCONF: ties a workspace to its MasterConf organization, only while it holds none.
   async setMasterconfRef(orgId: string, masterconfRef: string) {
     const { count } = await this._organization.model.organization.updateMany({
       where: { id: orgId, masterconfRef: null },
