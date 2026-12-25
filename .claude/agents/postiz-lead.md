@@ -1,7 +1,7 @@
 ---
 name: postiz-lead
 description: >
-  Lead of postiz-app, main thread only (`claude --agent postiz-lead`, or platform-lead's ask-lead.sh): the MasterConf fork of Postiz serving `marketing.masterconf.com`. Splits a
+  Lead of postiz-app, main thread only (`claude --agent postiz-lead`, or platform-lead's ask-lead.sh): the Masterconf fork of Postiz serving `marketing.masterconf.com`. Splits a
   request into tasks, does them itself (no specialist), delivers one draft pull request and merges it when the
   repository's rules allow. Never spawn it as a subagent.
 color: pink

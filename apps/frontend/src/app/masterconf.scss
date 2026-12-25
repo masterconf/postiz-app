@@ -1,4 +1,4 @@
-// MASTERCONF — the My MasterConf look (« Lumière ») laid over Postiz's own tokens (colors.scss).
+// MASTERCONF — the My Masterconf look (« Lumière ») laid over Postiz's own tokens (colors.scss).
 // Kept in one file, imported last by global.scss, so that an upstream update of colors.scss merges
 // without conflict: the doubled :root out-ranks colors.scss's `:root .light` / `:root .dark`.
 // Source of the values: masterconf/my_masterconf src/styles/tokens.css (block « The Lumière look »).
@@ -77,7 +77,7 @@
 }
 
 // Lumière shapes: the app's two panels (menu, page) are white cards lifted by a soft shadow, with the
-// MasterConf radius, and the primary action is a pill.
+// Masterconf radius, and the primary action is a pill.
 .light .bg-newBgColorInner.rounded-\[12px\],
 .light .bg-newBgLineColor.rounded-\[12px\] {
   box-shadow: 0 1px 2px rgba(23, 23, 31, 0.05), 0 10px 28px rgba(23, 23, 31, 0.06);

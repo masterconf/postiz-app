@@ -22,7 +22,7 @@ import { startMcp } from '@gitroom/nestjs-libraries/chat/start.mcp';
 import { startMasterconfSocialApplications } from '@gitroom/nestjs-libraries/integrations/masterconf.social.applications';
 
 async function start() {
-  // MASTERCONF: the social networks' applications set in the MasterConf Platform area.
+  // MASTERCONF: the social networks' applications set in the Masterconf Platform area.
   await startMasterconfSocialApplications();
   const app = await NestFactory.create(AppModule, {
     rawBody: true,

@@ -33,7 +33,7 @@ export class OrganizationService {
     );
   }
 
-  // MASTERCONF: one workspace per MasterConf organization (organization.repository.ts).
+  // MASTERCONF: one workspace per Masterconf organization (organization.repository.ts).
   getOrgByMasterconfRef(masterconfRef: string) {
     return this._organizationRepository.getOrgByMasterconfRef(masterconfRef);
   }

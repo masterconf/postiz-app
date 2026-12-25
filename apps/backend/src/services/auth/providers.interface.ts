@@ -10,7 +10,7 @@ export abstract class AuthProviderAbstract {
         email: string;
         id: string;
         company?: string; // MASTERCONF
-        organizationRef?: string; // MASTERCONF: the MasterConf organization of a MasterConf sign-in
+        organizationRef?: string; // MASTERCONF: the Masterconf organization of a Masterconf sign-in
       }>
     | false;
   async postRegistration(

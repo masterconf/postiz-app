@@ -517,7 +517,7 @@ export class OrganizationRepository {
     });
   }
 
-  // MASTERCONF: one workspace per MasterConf organization, shared by its members (auth.service.ts). Two first sign-ins at
+  // MASTERCONF: one workspace per Masterconf organization, shared by its members (auth.service.ts). Two first sign-ins at
   // the same instant may each create one: the oldest is the organization's, and every later sign-in joins it.
   getOrgByMasterconfRef(masterconfRef: string) {
     return this._organization.model.organization.findFirst({
@@ -527,7 +527,7 @@ export class OrganizationRepository {
     });
   }
 
-  // MASTERCONF: the oldest workspace the user created (SUPERADMIN) that no MasterConf organization holds yet.
+  // MASTERCONF: the oldest workspace the user created (SUPERADMIN) that no Masterconf organization holds yet.
   getOwnOrgWithoutMasterconfRef(userId: string) {
     return this._organization.model.organization.findFirst({
       where: {
@@ -540,7 +540,7 @@ export class OrganizationRepository {
     });
   }
 
-  // MASTERCONF: ties a workspace to its MasterConf organization, only while it holds none.
+  // MASTERCONF: ties a workspace to its Masterconf organization, only while it holds none.
   async setMasterconfRef(orgId: string, masterconfRef: string) {
     const { count } = await this._organization.model.organization.updateMany({
       where: { id: orgId, masterconfRef: null },
@@ -549,7 +549,7 @@ export class OrganizationRepository {
     return count > 0;
   }
 
-  // MASTERCONF: makes the user a member of the workspace of their MasterConf organization. A membership that exists is
+  // MASTERCONF: makes the user a member of the workspace of their Masterconf organization. A membership that exists is
   // left as it is (a member an admin disabled stays disabled).
   async addMasterconfMember(userId: string, orgId: string) {
     const exists = await this._userOrg.model.userOrganization.findFirst({
@@ -566,7 +566,7 @@ export class OrganizationRepository {
     return true;
   }
 
-  // MASTERCONF: a first MasterConf sign-in whose organization already has its workspace creates the user in it, no
+  // MASTERCONF: a first Masterconf sign-in whose organization already has its workspace creates the user in it, no
   // workspace of their own.
   createUserInOrg(
     orgId: string,

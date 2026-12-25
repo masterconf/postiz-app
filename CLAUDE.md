@@ -80,9 +80,9 @@ const useCommunity = () => {
 - Be extra careful with code invoked by webhooks of external systems (Stripe, RevenueCat and other payment providers), including everything they call down the stack (e.g. `SubscriptionService.createOrUpdateSubscription`, `modifySubscription`, `deleteSubscription`). That code must not throw exceptions: never add a `throw`, and wrap any call that can fail (DB, provider API) so a failure is caught and logged instead of propagating. A webhook that throws leaves billing state half-applied for a paying customer.
 
 <!-- MASTERCONF: start (our section; keep it at the end of the file so upstream releases merge cleanly) -->
-## MasterConf fork
+## Masterconf fork
 
-This clone is `masterconf/postiz-app`, the MasterConf fork of Postiz serving `marketing.masterconf.com`. Its lead agent
+This clone is `masterconf/postiz-app`, the Masterconf fork of Postiz serving `marketing.masterconf.com`. Its lead agent
 is `postiz-lead` (`.claude/agents/postiz-lead.md`), started by the platform lead of `masterconf/masterconf_platform`;
 it has no specialists. `masterconf/README.md` covers our side: branches, our changes (marked `MASTERCONF`), CI/CD and
 upstream releases.
