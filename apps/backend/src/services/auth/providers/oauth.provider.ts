@@ -44,7 +44,7 @@ export class OauthProvider extends AuthProviderAbstract {
     const { authUrl, clientId, frontendUrl } = this.getConfig();
     const params = new URLSearchParams({
       client_id: clientId,
-      // MASTERCONF: POSTIZ_OAUTH_SCOPE (compose.marketing.yml) adds offline_access and the MasterConf MCP read scopes,
+      // MASTERCONF: POSTIZ_OAUTH_SCOPE (compose.marketing.yml) adds offline_access and the Masterconf MCP read scopes,
       // so the agent can read the user's organization through the MCP server (chat/masterconf.mcp.ts).
       scope: process.env.POSTIZ_OAUTH_SCOPE || 'openid profile email',
       response_type: 'code',
@@ -78,7 +78,7 @@ export class OauthProvider extends AuthProviderAbstract {
     }
 
     const { access_token, refresh_token, expires_in } = await response.json();
-    // MASTERCONF: keep the MasterConf session (the agent's MasterConf tools, Postiz's own session), once getUser names the user.
+    // MASTERCONF: keep the Masterconf session (the agent's Masterconf tools, Postiz's own session), once getUser names the user.
     holdMasterconfSignIn(access_token, refresh_token, expires_in);
     return access_token;
   }
@@ -102,7 +102,7 @@ export class OauthProvider extends AuthProviderAbstract {
       throw new Error(`User info request failed: ${error}`);
     }
 
-    // MASTERCONF: the company of a new account is the user's MasterConf organization (Keycloak claims), never typed.
+    // MASTERCONF: the company of a new account is the user's Masterconf organization (Keycloak claims), never typed.
     const {
       email,
       sub: id,
@@ -112,7 +112,7 @@ export class OauthProvider extends AuthProviderAbstract {
     const company = [organization_name, organization_ref]
       .map((value) => (typeof value === 'string' ? value.trim() : ''))
       .find((value) => value.length > 0);
-    // MASTERCONF: the MasterConf organization whose shared workspace the user joins (auth.service.ts).
+    // MASTERCONF: the Masterconf organization whose shared workspace the user joins (auth.service.ts).
     const organizationRef =
       typeof organization_ref === 'string' && organization_ref.trim()
         ? organization_ref.trim()

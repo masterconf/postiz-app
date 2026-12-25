@@ -1,6 +1,6 @@
 'use client';
 
-// MASTERCONF: the My MasterConf icon (masterconf/my_masterconf public/images/logo/icon-my-light.svg) in place of
+// MASTERCONF: the My Masterconf icon (masterconf/my_masterconf public/images/logo/icon-my-light.svg) in place of
 // Postiz's logo, on the same 60 px box.
 export const Logo = () => {
   return (
@@ -11,7 +11,7 @@ export const Logo = () => {
       viewBox="0 0 512 512"
       fill="none"
       role="img"
-      aria-label="MasterConf"
+      aria-label="Masterconf"
       className="mt-[8px] min-w-[60px] min-h-[60px]"
     >
       <rect width="512" height="512" rx="128" fill="#F1EAFD" />

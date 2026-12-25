@@ -178,7 +178,7 @@ export class AuthService {
       provider
     );
     if (user) {
-      // MASTERCONF: every sign-in joins the workspace of the user's MasterConf organization.
+      // MASTERCONF: every sign-in joins the workspace of the user's Masterconf organization.
       await this.joinMasterconfOrganization(
         user.id,
         providerUser.organizationRef
@@ -190,7 +190,7 @@ export class AuthService {
       throw new Error('Registration is disabled');
     }
 
-    // MASTERCONF: the MasterConf organization already has its workspace: the new user is created in it, as a member.
+    // MASTERCONF: the Masterconf organization already has its workspace: the new user is created in it, as a member.
     const sharedUser = await this.createInMasterconfOrganization(
       provider,
       providerUser,
@@ -205,9 +205,9 @@ export class AuthService {
     try {
       create = await this._organizationService.createOrgAndUser(
         {
-          // MASTERCONF: the provider's company (the MasterConf organization) wins over the one sent by the form.
+          // MASTERCONF: the provider's company (the Masterconf organization) wins over the one sent by the form.
           company: providerUser.company || body.company,
-          // MASTERCONF: the new workspace belongs to the user's MasterConf organization.
+          // MASTERCONF: the new workspace belongs to the user's Masterconf organization.
           masterconfRef:
             provider === Provider.GENERIC
               ? providerUser.organizationRef
@@ -388,7 +388,7 @@ export class AuthService {
       provider as Provider
     );
     if (checkExists) {
-      // MASTERCONF: every sign-in joins the workspace of the user's MasterConf organization, which becomes the active one.
+      // MASTERCONF: every sign-in joins the workspace of the user's Masterconf organization, which becomes the active one.
       const masterconfOrgId = await this.joinMasterconfOrganization(
         checkExists.id,
         user.organizationRef
@@ -413,7 +413,7 @@ export class AuthService {
       };
     }
 
-    // MASTERCONF: a first MasterConf sign-in creates the account at once, its company named after the user's
+    // MASTERCONF: a first Masterconf sign-in creates the account at once, its company named after the user's
     // organization: the company form is never shown. Without an organization claim, Postiz's own form stays.
     if (provider === Provider.GENERIC && user.company) {
       const created = await this.loginOrRegisterProvider(
@@ -437,7 +437,7 @@ export class AuthService {
     return { token };
   }
 
-  // MASTERCONF: one Postiz workspace per MasterConf organization (Keycloak claim organization_ref), shared by its members.
+  // MASTERCONF: one Postiz workspace per Masterconf organization (Keycloak claim organization_ref), shared by its members.
   // The workspace that holds the organization is joined; when none does yet, the oldest workspace the user created takes
   // it (the one Postiz made at their first sign-in). Never throws: a failure leaves the user's workspaces as they were.
   // Returns the workspace's id, or nothing when the user has none for their organization.
@@ -480,12 +480,12 @@ export class AuthService {
         return shared.id;
       }
     } catch (err) {
-      Logger.warn('MasterConf workspace not joined', 'AuthService');
+      Logger.warn('Masterconf workspace not joined', 'AuthService');
     }
     return undefined;
   }
 
-  // MASTERCONF: a first MasterConf sign-in whose organization has its workspace creates the user in it (no workspace of
+  // MASTERCONF: a first Masterconf sign-in whose organization has its workspace creates the user in it (no workspace of
   // their own). Returns nothing when the organization has no workspace yet: Postiz then creates one for it.
   private async createInMasterconfOrganization(
     provider: Provider,

@@ -1,15 +1,15 @@
-// MASTERCONF: the agent reads the signed-in user's MasterConf organization (events, registrations, calls for papers)
-// through the MasterConf MCP server, with the user's own MasterConf (Keycloak) session: no second sign-in.
+// MASTERCONF: the agent reads the signed-in user's Masterconf organization (events, registrations, calls for papers)
+// through the Masterconf MCP server, with the user's own Masterconf (Keycloak) session: no second sign-in.
 //
 // - At sign-in, the generic OAuth provider holds the Keycloak tokens (holdMasterconfSignIn) until the userinfo answer
 //   names the user (keepMasterconfSignIn): the refresh token is kept encrypted in Redis, under the user's Keycloak
 //   subject (the Postiz user's providerId), for 30 days.
 // - When the agent runs, masterconfMcpTools trades it for a fresh access token (its audience is the MCP server, given by
 //   the MCP read scopes of the Keycloak client) and lists the MCP server's tools with it, namespaced `masterconf_*`.
-// - The tools are given only in the workspace of the user's own MasterConf organization (Organization.masterconfRef).
+// - The tools are given only in the workspace of the user's own Masterconf organization (Organization.masterconfRef).
 // - The same session tells Postiz's auth middleware when Keycloak no longer accepts the user (masterconfSessionState).
 // Nothing is configured (MASTERCONF_MCP_URL unset), no session kept, or the MCP server refuses: the agent simply has no
-// MasterConf tools. Tokens are never logged.
+// Masterconf tools. Tokens are never logged.
 import { Logger } from '@nestjs/common';
 import { MCPClient } from '@mastra/mcp';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
@@ -44,9 +44,9 @@ function subjectOf(jwt: string): string | undefined {
 }
 
 /**
- * Keeps the user's Keycloak refresh token after a MasterConf sign-in or a renewal, under `subject` (the user's Keycloak
+ * Keeps the user's Keycloak refresh token after a Masterconf sign-in or a renewal, under `subject` (the user's Keycloak
  * subject, the Postiz user's providerId) or, when not given, the access token's `sub`. Never throws: a failure only means
- * no MasterConf tools and, for the auth middleware, a new sign-in through Keycloak.
+ * no Masterconf tools and, for the auth middleware, a new sign-in through Keycloak.
  */
 export async function saveMasterconfSession(
   accessToken: string,
@@ -75,7 +75,7 @@ export async function saveMasterconfSession(
     );
   } catch (err) {
     logger.warn(
-      `MasterConf session not kept: ${
+      `Masterconf session not kept: ${
         err instanceof Error ? err.name : 'error'
       }`
     );
@@ -187,11 +187,11 @@ async function refresh(subject: string): Promise<Refreshed> {
       }
       await ioRedis.del(sessionKey(subject));
       accessTokens.delete(subject);
-      logger.warn('MasterConf session ended (Keycloak refused its renewal)');
+      logger.warn('Masterconf session ended (Keycloak refused its renewal)');
       return { state: 'ended' };
     }
     // Anything else (our client refused, Keycloak failing) says nothing about the user: they stay signed in.
-    logger.warn(`MasterConf session refresh failed (HTTP ${response.status})`);
+    logger.warn(`Masterconf session refresh failed (HTTP ${response.status})`);
     return { state: 'unknown' };
   }
   const body = await response.json();
@@ -229,7 +229,7 @@ async function accessTokenFor(subject: string): Promise<string | undefined> {
 }
 
 /**
- * Whether the user's MasterConf session still holds, for Postiz's own session (auth.middleware.ts): `ended` once Keycloak
+ * Whether the user's Masterconf session still holds, for Postiz's own session (auth.middleware.ts): `ended` once Keycloak
  * refused to renew it (account disabled or removed, session revoked) or none is kept, so Postiz signs the user out and
  * the next sign-in goes through Keycloak again; `unknown` when it cannot tell (Keycloak unreachable, not configured), and
  * the user stays signed in. At most one renewal per access token's lifetime (a few minutes). Never throws.
@@ -262,8 +262,8 @@ function organizationRefOf(jwt: string): string | undefined {
 }
 
 /**
- * The MasterConf MCP server's tools for this user (`masterconf_*`), or none. Only in the workspace of the user's own
- * MasterConf organization (`workspaceRef`, the active Postiz organization's masterconfRef): elsewhere (a workspace the
+ * The Masterconf MCP server's tools for this user (`masterconf_*`), or none. Only in the workspace of the user's own
+ * Masterconf organization (`workspaceRef`, the active Postiz organization's masterconfRef): elsewhere (a workspace the
  * user was invited to) the agent would show one organization's data to the members of another. Never throws.
  */
 export async function masterconfMcpTools(
@@ -304,7 +304,7 @@ export async function masterconfMcpTools(
     const { tools, errors } = await entry.client.listToolsWithErrors();
     if (errors && Object.keys(errors).length) {
       logger.warn(
-        `MasterConf MCP unavailable: ${Object.keys(errors).join(', ')}`
+        `Masterconf MCP unavailable: ${Object.keys(errors).join(', ')}`
       );
       clients.delete(subject);
       entry.client.disconnect().catch(() => undefined);
@@ -312,7 +312,7 @@ export async function masterconfMcpTools(
     return tools || {};
   } catch (err) {
     logger.warn(
-      `MasterConf MCP tools not loaded: ${
+      `Masterconf MCP tools not loaded: ${
         err instanceof Error ? err.name : 'error'
       }`
     );

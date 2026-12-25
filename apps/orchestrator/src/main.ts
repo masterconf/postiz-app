@@ -12,7 +12,7 @@ import { startMasterconfSocialApplications } from '@gitroom/nestjs-libraries/int
 dns.setDefaultResultOrder('ipv4first');
 
 async function bootstrap() {
-  // MASTERCONF: the social networks' applications set in the MasterConf Platform area.
+  // MASTERCONF: the social networks' applications set in the Masterconf Platform area.
   await startMasterconfSocialApplications();
   const app = await NestFactory.create(AppModule);
   app.enableShutdownHooks();

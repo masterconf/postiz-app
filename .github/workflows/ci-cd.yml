@@ -87,7 +87,7 @@ jobs:
         id: tag
         run: |
           upstream="$(tr -d '[:space:]' < masterconf/UPSTREAM_VERSION)"
-          # Continues the numbering of the former « MasterConf image » workflow (mc.1 to mc.5).
+          # Continues the numbering of the former « Masterconf image » workflow (mc.1 to mc.5).
           echo "tag=${upstream}-mc.$((GITHUB_RUN_NUMBER + 5))" >> "$GITHUB_OUTPUT"
           echo "version=${upstream}" >> "$GITHUB_OUTPUT"
 

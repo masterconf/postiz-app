@@ -92,11 +92,11 @@ export class CopilotController {
 
     requestContext.set('organization', JSON.stringify(organization));
     requestContext.set('ui', 'true');
-    // MASTERCONF: the MasterConf session of a MasterConf sign-in (the Keycloak subject), for the agent's MasterConf tools.
+    // MASTERCONF: the Masterconf session of a Masterconf sign-in (the Keycloak subject), for the agent's Masterconf tools.
     if (user?.providerName === 'GENERIC' && user.providerId) {
       requestContext.set('masterconfSubject' as any, user.providerId);
     }
-    // MASTERCONF: the MasterConf organization of the active workspace: the MasterConf tools serve only its own members.
+    // MASTERCONF: the Masterconf organization of the active workspace: the Masterconf tools serve only its own members.
     if (organization?.masterconfRef) {
       requestContext.set('masterconfWorkspaceRef' as any, organization.masterconfRef);
     }

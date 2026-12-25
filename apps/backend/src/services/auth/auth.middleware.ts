@@ -58,8 +58,8 @@ export class AuthMiddleware implements NestMiddleware {
         throw new HttpForbiddenException();
       }
 
-      // MASTERCONF: a MasterConf account keeps Postiz only while Keycloak still renews its session. Once Keycloak refuses
-      // it (account disabled, removed from MasterConf, session revoked), the user is signed out, and signing in again goes
+      // MASTERCONF: a Masterconf account keeps Postiz only while Keycloak still renews its session. Once Keycloak refuses
+      // it (account disabled, removed from Masterconf, session revoked), the user is signed out, and signing in again goes
       // through Keycloak, which refuses them. Keycloak unreachable: the user stays signed in (masterconf.mcp.ts).
       if (
         user.providerName === 'GENERIC' &&

@@ -1,5 +1,5 @@
 // MASTERCONF: the social networks' applications (an identifier and a secret per network) are set by the platform's super-root
-// in the MasterConf admin console (Plateforme › Réseaux sociaux), stored encrypted by the platform, and read here server to
+// in the Masterconf admin console (Plateforme › Réseaux sociaux), stored encrypted by the platform, and read here server to
 // server: GET MASTERCONF_SOCIAL_APPLICATIONS_URL with the header X-Marketing-Key: MASTERCONF_MARKETING_KEY (both given by the
 // marketing deploy). Each configured network is written into process.env under the names the providers already read
 // (FACEBOOK_APP_ID…), so no provider changes; a network the platform does not hold keeps the value the container started
